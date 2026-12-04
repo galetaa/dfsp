@@ -1,14 +1,5 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-
-type Theme = "light" | "dark" | "system";
-
-type ThemeContext = {
-  theme: Theme;
-  resolvedTheme: "light" | "dark";
-  setTheme: (theme: Theme) => void;
-};
-
-const ThemeCtx = createContext<ThemeContext | null>(null);
+import { useEffect, useState, type ReactNode } from "react";
+import { MiniThemeContext, type MiniTheme } from "./theme-context";
 
 const STORAGE_KEY = "dfsp-mini-theme";
 
@@ -20,7 +11,7 @@ function getSystemTheme(): "light" | "dark" {
 }
 
 export function MiniThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(() => {
+  const [theme, setThemeState] = useState<MiniTheme>(() => {
     if (typeof window !== "undefined") {
       const stored = localStorage.getItem(STORAGE_KEY) as Theme | null;
       if (stored === "light" || stored === "dark" || stored === "system") {
@@ -53,21 +44,14 @@ export function MiniThemeProvider({ children }: { children: ReactNode }) {
     }
   }, [theme]);
 
-  const setTheme = (newTheme: Theme) => {
+  const setTheme = (newTheme: MiniTheme) => {
     setThemeState(newTheme);
     localStorage.setItem(STORAGE_KEY, newTheme);
   };
 
   return (
-    <ThemeCtx.Provider value={{ theme, resolvedTheme, setTheme }}>
+    <MiniThemeContext.Provider value={{ theme, resolvedTheme, setTheme }}>
       {children}
-    </ThemeCtx.Provider>
+    </MiniThemeContext.Provider>
   );
 }
-
-export function useMiniTheme() {
-  const ctx = useContext(ThemeCtx);
-  if (!ctx) throw new Error("useMiniTheme must be used within MiniThemeProvider");
-  return ctx;
-}
-

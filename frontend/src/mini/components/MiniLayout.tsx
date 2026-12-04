@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useMiniAuth } from "../auth";
-import { useMiniTheme } from "../theme";
+import { useMiniTheme } from "../useMiniTheme";
 import { useState } from "react";
 import "../styles/mini-theme.css";
 

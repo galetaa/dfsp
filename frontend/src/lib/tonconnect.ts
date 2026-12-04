@@ -1,5 +1,7 @@
-let tonUI: any = null;
-let tonUIPromise: Promise<any> | null = null;
+import type { TonConnectUI } from "@tonconnect/ui";
+
+let tonUI: TonConnectUI | null = null;
+let tonUIPromise: Promise<TonConnectUI> | null = null;
 
 export function buildFallbackManifest() {
   const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env || {};
@@ -16,7 +18,7 @@ export function buildFallbackManifest() {
 
 // (fetchManifestWithFallback removed — not used; fallback handled via blob manifest in getTonConnect)
 
-export async function getTonConnect(): Promise<any> {
+export async function getTonConnect(): Promise<TonConnectUI> {
   if (typeof window === "undefined") {
     throw new Error("TonConnect unavailable in SSR");
   }
@@ -27,9 +29,7 @@ export async function getTonConnect(): Promise<any> {
     const manifestUrl = `${window.location.origin}/tonconnect-manifest.json`;
     console.info('[TonConnect] Using manifest URL:', manifestUrl);
     // Lazy load TonConnectUI via dynamic import (ESM-safe)
-    tonUIPromise = import('@tonconnect/ui').then((mod: any) => {
-      const TonConnectUI = mod?.TonConnectUI ?? mod?.default;
-      if (!TonConnectUI) throw new Error('TonConnectUI not found in @tonconnect/ui');
+    tonUIPromise = import('@tonconnect/ui').then(({ TonConnectUI }) => {
       return new TonConnectUI({
         manifestUrl,
         actionsConfiguration: {

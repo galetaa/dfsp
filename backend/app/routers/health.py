@@ -109,6 +109,7 @@ def health(db: Annotated[Session, Depends(get_db)]) -> dict[str, Any]:
 def server_time() -> dict[str, Any]:
     """Return server time for client-side time skew diagnostics."""
     from datetime import datetime, timezone
+
     now = datetime.now(timezone.utc)
     return {
         "server_time_iso": now.isoformat(),

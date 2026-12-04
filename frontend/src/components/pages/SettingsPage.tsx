@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { Link, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '../useAuth';
-import { useTheme } from '../ThemeContext';
+import { useTheme } from '../useTheme';
 import Layout from '../Layout';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
