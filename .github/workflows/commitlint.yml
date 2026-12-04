@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -19,7 +19,7 @@ jobs:
           echo "Checking commit messages for Conventional Commits format..."
           
           # Get commits in PR
-          COMMITS=$(git log --format=%H origin/${{ github.base_ref }}..HEAD)
+          COMMITS=$(git log --format=%H ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }})
           FAILED=0
           
           for commit in $COMMITS; do
@@ -44,4 +44,3 @@ jobs:
           fi
           
           echo "✅ All commit messages are valid"
-

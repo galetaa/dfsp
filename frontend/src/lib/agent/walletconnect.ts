@@ -100,8 +100,6 @@ export class WalletConnectAgent implements SignerAgent {
 
   private async ensureWcProvider(withModal = false): Promise<BrowserProvider> {
     const globalAny: any = (window as any)[WalletConnectAgent.GLOBAL_KEY];
-    const wasConnectedSession = (() => { try { return sessionStorage.getItem('dfsp_wc_connected') === '1'; } catch { return false; } })();
-    const wasConnectedLocal = (() => { try { return localStorage.getItem('dfsp_wc_inited') === '1'; } catch { return false; } })();
     if (!this.provider && globalAny?.wc && globalAny?.provider) {
       this.wc = globalAny.wc; this.provider = globalAny.provider as BrowserProvider; this.enabled = true; return this.provider;
     }

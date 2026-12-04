@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from './useAuth';
-import { useTheme } from './ThemeContext';
+import { useTheme } from './useTheme';
 import { Button } from './ui/button';
 import { FileText, Key, LogOut, Settings, Share2, Sun, Moon } from 'lucide-react';
 import {

@@ -3,19 +3,28 @@ type BrowserProvider = import('ethers').BrowserProvider;
 import type { SignerAgent } from './agent';
 import { stripEip712Domain } from './agent';
 
+type Eip1193Provider = {
+  request(args: { method: string; params?: unknown[] }): Promise<unknown>;
+};
+
+function getErrorCode(error: unknown): number | undefined {
+  if (typeof error !== 'object' || error === null || !('code' in error)) return undefined;
+  return typeof error.code === 'number' ? error.code : undefined;
+}
+
 export class MetaMaskAgent implements SignerAgent {
   kind = 'metamask' as const;
   private provider?: BrowserProvider;
   private readonly expectedChainId: number | null;
 
   constructor() {
-    const env: any = (import.meta as any).env ?? {};
+    const env = import.meta.env;
     const cid = Number(env.VITE_CHAIN_ID || env.VITE_EXPECTED_CHAIN_ID || 0);
     this.expectedChainId = Number.isFinite(cid) && cid > 0 ? cid : null;
   }
 
-  private getEthereum(): any {
-    const eth: any = (window as any).ethereum;
+  private getEthereum(): Eip1193Provider {
+    const eth = (window as Window & { ethereum?: Eip1193Provider }).ethereum;
     if (!eth) throw new Error('MetaMask not found');
     return eth;
   }
@@ -25,7 +34,7 @@ export class MetaMaskAgent implements SignerAgent {
       const { BrowserProvider } = await import('ethers');
       this.provider = new BrowserProvider(this.getEthereum());
     }
-    return this.provider as any;
+    return this.provider;
   }
 
   private invalidateProvider(): void {
@@ -54,7 +63,7 @@ export class MetaMaskAgent implements SignerAgent {
 
   async signTypedData(domain: TypedDataDomain, types: Record<string, TypedDataField[]>, message: Record<string, unknown>): Promise<string> {
     // If domain has chainId and differs from expected, do not assert here – caller handles switching
-    const desired = (domain && (domain as any).chainId) ? Number((domain as any).chainId) : undefined;
+    const desired = domain.chainId ? Number(domain.chainId) : undefined;
     if (!desired || (this.expectedChainId && desired === this.expectedChainId)) {
       await this.assertExpectedChain();
     }
@@ -63,18 +72,23 @@ export class MetaMaskAgent implements SignerAgent {
     const attempt = async (): Promise<string> => {
       const p = await this.ensureProvider();
       const signer = await p.getSigner();
-      return await signer.signTypedData(domain, typesNoDomain, message as any);
+      return await signer.signTypedData(
+        domain,
+        typesNoDomain,
+        message as unknown as Parameters<typeof signer.signTypedData>[2]
+      );
     };
 
     for (let i = 0; i < 3; i++) {
       try {
         return await attempt();
       } catch (e) {
-        const err = e as { message?: string; code?: number };
-        if (err.code === 4001) throw new Error('User rejected the request');
-        if (err.code === 4100) throw new Error('Unauthorized: please connect MetaMask to this site');
-        if (err.code === 4902) throw new Error('Unknown chain: please add/switch network in MetaMask');
-        if (err.message && /CHAIN_ID_MISMATCH/i.test(err.message)) {
+        const code = getErrorCode(e);
+        const message = e instanceof Error ? e.message : undefined;
+        if (code === 4001) throw new Error('User rejected the request');
+        if (code === 4100) throw new Error('Unauthorized: please connect MetaMask to this site');
+        if (code === 4902) throw new Error('Unknown chain: please add/switch network in MetaMask');
+        if (message && /CHAIN_ID_MISMATCH/i.test(message)) {
             this.invalidateProvider();
             await new Promise(r => setTimeout(r, 250 * (i + 1)));
             continue;
@@ -90,14 +104,20 @@ export class MetaMaskAgent implements SignerAgent {
     const hex = '0x' + chainId.toString(16);
     try {
       await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: hex }] });
-    } catch (e: any) {
-      if (e?.code !== 4902) throw e;
-      const env: any = (import.meta as any).env ?? {};
+    } catch (e: unknown) {
+      if (getErrorCode(e) !== 4902) throw e;
+      const env = import.meta.env;
       const rpcUrl: string = env.VITE_CHAIN_RPC_URL || `${window.location.protocol}//${window.location.hostname}:8545`;
       const chainName: string = env.VITE_CHAIN_NAME || `Local Hardhat (${chainId})`;
       const explorer: string | undefined = env.VITE_CHAIN_BLOCK_EXPLORER_URL;
       const explorerValid = typeof explorer === 'string' && /^(https?:\/\/\S+)$/.test(explorer);
-      const params: any = {
+      const params: {
+        chainId: string;
+        chainName: string;
+        rpcUrls: string[];
+        nativeCurrency: { name: string; symbol: string; decimals: number };
+        blockExplorerUrls?: string[];
+      } = {
         chainId: hex,
         chainName,
         rpcUrls: [rpcUrl],

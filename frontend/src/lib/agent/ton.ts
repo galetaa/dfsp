@@ -35,6 +35,9 @@ export class TonAgent implements SignerAgent {
     _types: Record<string, TypedDataField[]>,
     _message: Record<string, unknown>
   ): Promise<string> {
+    void _domain;
+    void _types;
+    void _message;
     throw new Error(
       'On-chain operations require an EVM wallet. ' +
       'TON signatures cannot be verified by Ethereum smart contracts. ' +
@@ -46,4 +49,3 @@ export class TonAgent implements SignerAgent {
     return this.tonAddress;
   }
 }
-

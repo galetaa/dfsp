@@ -1,6 +1,6 @@
 "use client";
 
-import { useTheme } from "../ThemeContext";
+import { useTheme } from "../useTheme";
 import { Toaster as Sonner, ToasterProps } from "sonner";
 import type * as React from "react";
 

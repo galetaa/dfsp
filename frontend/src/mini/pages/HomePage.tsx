@@ -294,7 +294,7 @@ export function MiniHomePage() {
         gridTemplateColumns: "repeat(2, 1fr)",
         gap: "12px"
       }}>
-        {features.map((feature, idx) => (
+        {features.map((feature) => (
           <div
             key={feature.title}
             style={{

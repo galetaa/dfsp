@@ -1,7 +1,9 @@
-let tonUI: any = null;
-let tonUIPromise: Promise<any> | null = null;
+import type { TonConnectUI } from "@tonconnect/ui";
 
-export async function getTonConnect(): Promise<any> {
+let tonUI: TonConnectUI | null = null;
+let tonUIPromise: Promise<TonConnectUI> | null = null;
+
+export async function getTonConnect(): Promise<TonConnectUI> {
   if (typeof window === "undefined") {
     throw new Error("TonConnect unavailable in SSR");
   }
@@ -9,9 +11,7 @@ export async function getTonConnect(): Promise<any> {
   if (!tonUIPromise) {
     const manifestUrl = `${window.location.origin}/tonconnect-manifest.json`;
     console.info('[TonConnect Mini] Using manifest URL:', manifestUrl);
-    tonUIPromise = import('@tonconnect/ui').then((mod: any) => {
-      const TonConnectUI = mod?.TonConnectUI ?? mod?.default;
-      if (!TonConnectUI) throw new Error('TonConnectUI not found in @tonconnect/ui');
+    tonUIPromise = import('@tonconnect/ui').then(({ TonConnectUI }) => {
       return new TonConnectUI({
         manifestUrl,
         actionsConfiguration: {

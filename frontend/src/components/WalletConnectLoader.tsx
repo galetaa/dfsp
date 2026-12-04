@@ -1,9 +1,15 @@
+type WalletConnectWindow = Window & {
+  __dfsp_wc_loader_inited?: boolean;
+  __dfsp_wc_portal_mounted?: boolean;
+};
+
 // Small loader: listens for WalletConnect events and lazily mounts WalletConnectPortal on demand
 export function initWalletConnectLoader() {
   if (typeof window === 'undefined') return;
+  const appWindow = window as WalletConnectWindow;
   // avoid double init
-  if ((window as any).__dfsp_wc_loader_inited) return;
-  (window as any).__dfsp_wc_loader_inited = true;
+  if (appWindow.__dfsp_wc_loader_inited) return;
+  appWindow.__dfsp_wc_loader_inited = true;
 
   const mountPortal = async () => {
     try {
@@ -18,15 +24,15 @@ export function initWalletConnectLoader() {
         document.body.appendChild(el);
       }
       // Only mount once
-      if ((window as any).__dfsp_wc_portal_mounted) return;
-      (window as any).__dfsp_wc_portal_mounted = true;
+      if (appWindow.__dfsp_wc_portal_mounted) return;
+      appWindow.__dfsp_wc_portal_mounted = true;
 
       // dynamic import of react-dom/client to avoid adding to initial bundle
       const rd = await import('react-dom/client');
       const React = await import('react');
       const root = rd.createRoot(el as Element);
       root.render(React.createElement(WalletConnectPortal));
-    } catch (e) {
+    } catch {
       // ignore errors silently
       // console.debug('wc loader error', e);
     }

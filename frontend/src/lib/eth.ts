@@ -40,7 +40,11 @@ export async function connectWallet(): Promise<{
 
 export async function signLogin(provider: import('ethers').BrowserProvider, message: LoginMessage) {
     const signer = await provider.getSigner();
-    const signature = await signer.signTypedData(LOGIN_DOMAIN, LOGIN_TYPES, message as any);
+    const signature = await signer.signTypedData(
+        LOGIN_DOMAIN,
+        LOGIN_TYPES,
+        message as unknown as Parameters<typeof signer.signTypedData>[2]
+    );
     return { signature };
 }
 

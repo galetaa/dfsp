@@ -74,15 +74,16 @@ export function MiniAuthProvider({ children }: { children: ReactNode }) {
       if (!ton.wallet) {
         try {
           await ton.connectWallet();
-        } catch (error: any) {
+        } catch (error: unknown) {
+          const details = getErrorDetails(error);
           // Handle wallet connection cancellation
-          if (error?.message?.includes?.('Wallet was not connected') ||
-              error?.message?.includes?.('TON_CONNECT_SDK_ERROR') ||
-              error?.code === 'USER_CANCELLED' ||
-              error?.code === 'CANCELLED_BY_USER') {
+          if (details.message?.includes('Wallet was not connected') ||
+              details.message?.includes('TON_CONNECT_SDK_ERROR') ||
+              details.code === 'USER_CANCELLED' ||
+              details.code === 'CANCELLED_BY_USER') {
             throw new Error('Wallet connection was canceled');
           }
-          throw new Error(`Failed to connect wallet: ${error?.message || 'Unknown error'}`);
+          throw new Error(`Failed to connect wallet: ${details.message || 'Unknown error'}`);
         }
       }
 
@@ -94,19 +95,20 @@ export function MiniAuthProvider({ children }: { children: ReactNode }) {
       const challenge = await miniTonChallenge(pubB64);
 
       // Handle signing with proper error catching
-      let signed: any;
+      let signed: Awaited<ReturnType<typeof ton.signData>>;
       try {
         signed = await ton.signData({ type: "binary", bytes: challenge.nonce });
-      } catch (error: any) {
+      } catch (error: unknown) {
+        const details = getErrorDetails(error);
         // Handle signing cancellation
-        if (error?.message?.includes?.('User declined') ||
-            error?.message?.includes?.('Cancelled') ||
-            error?.message?.includes?.('rejected') ||
-            error?.code === 'USER_CANCELLED' ||
-            error?.code === 'CANCELLED_BY_USER') {
+        if (details.message?.includes('User declined') ||
+            details.message?.includes('Cancelled') ||
+            details.message?.includes('rejected') ||
+            details.code === 'USER_CANCELLED' ||
+            details.code === 'CANCELLED_BY_USER') {
           throw new Error('Signing was canceled');
         }
-        throw new Error(`Failed to sign challenge: ${error?.message || 'Unknown error'}`);
+        throw new Error(`Failed to sign challenge: ${details.message || 'Unknown error'}`);
       }
 
       const tokens = await miniTonLogin({
@@ -212,6 +214,14 @@ function resolveTonError(err: unknown): string {
   }
   if (err instanceof Error) return err.message;
   return normalized.message || "Failed to sign in with TON.";
+}
+
+function getErrorDetails(error: unknown): { message?: string; code?: string } {
+  if (typeof error !== "object" || error === null) return {};
+  const details: { message?: string; code?: string } = {};
+  if ("message" in error && typeof error.message === "string") details.message = error.message;
+  if ("code" in error && typeof error.code === "string") details.code = error.code;
+  return details;
 }
 
 function readExp(jwt: string | null): number | null {
