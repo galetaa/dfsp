@@ -13,7 +13,7 @@ function getSystemTheme(): "light" | "dark" {
 export function MiniThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<MiniTheme>(() => {
     if (typeof window !== "undefined") {
-      const stored = localStorage.getItem(STORAGE_KEY) as Theme | null;
+      const stored = localStorage.getItem(STORAGE_KEY) as MiniTheme | null;
       if (stored === "light" || stored === "dark" || stored === "system") {
         return stored;
       }
